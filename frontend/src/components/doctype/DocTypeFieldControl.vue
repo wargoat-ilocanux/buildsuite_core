@@ -33,6 +33,7 @@ const TEXTAREA = new Set([
 
 const kind = computed(() => {
 	const t = props.field.fieldtype;
+	if (t === "Attach" || t === "Attach Image") return "attach";
 	if (t === "Link" || t === "Dynamic Link") return "link";
 	if (t === "Select") return "select";
 	if (t === "Check") return "check";
