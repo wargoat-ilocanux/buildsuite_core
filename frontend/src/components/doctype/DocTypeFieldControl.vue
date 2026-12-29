@@ -75,6 +75,62 @@ function onNumber(v) {
 function onCheck(e) {
 	emit("update:modelValue", e.target.checked ? 1 : 0);
 }
+
+const uploading = ref(false);
+const uploadError = ref("");
+
+const isImageField = computed(
+  () => props.field.fieldtype === "Attach Image"
+);
+
+const uploadedFileName = computed(() => {
+  if (!props.modelValue) return "";
+  return String(props.modelValue).split("/").pop();
+});
+
+async function onFileSelected(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  uploading.value = true;
+  uploadError.value = "";
+
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("is_private", "1");
+
+    const response = await fetch("/api/method/upload_file", {
+      method: "POST",
+      body: formData,
+      credentials: "include",
+      headers: {
+        "X-Frappe-CSRF-Token": window.csrf_token || "",
+      },
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.message?.file_url) {
+      throw new Error(
+        result.message || result.exc || "File upload failed."
+      );
+    }
+
+    emit("update:modelValue", result.message.file_url);
+  } catch (error) {
+    uploadError.value = error.message || "Unable to upload file.";
+  } finally {
+    uploading.value = false;
+    event.target.value = "";
+  }
+}
+
+function removeUploadedFile() {
+  emit("update:modelValue", "");
+  uploadError.value = "";
+}	
+
 </script>
 
 <template>
